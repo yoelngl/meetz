@@ -1,13 +1,15 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { format, isToday } from "date-fns";
-import { CalendarDays, ArrowRight } from "lucide-react";
+import { CalendarDays, ArrowRight, ListChecks } from "lucide-react";
 
 import { useMeetings } from "@/hooks/useMeetings";
+import { getMyActionItems } from "@/hooks/useActionItems";
 import { useAuthStore } from "@/store/authStore";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { ActionItem } from "@/types";
 
 const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   scheduled: "secondary",
@@ -16,11 +18,21 @@ const statusColors: Record<string, "default" | "secondary" | "destructive" | "ou
   cancelled: "destructive",
 };
 
+const aiStatusColors: Record<ActionItem["status"], "default" | "secondary" | "outline"> = {
+  open: "secondary",
+  in_progress: "default",
+  done: "outline",
+};
+
 export default function DashboardPage() {
   const { meetings, loading, fetchMeetings } = useMeetings();
   const user = useAuthStore((s) => s.user);
+  const [actionItems, setActionItems] = useState<ActionItem[]>([]);
 
   useEffect(() => { fetchMeetings(); }, [fetchMeetings]);
+  useEffect(() => {
+    getMyActionItems().then(setActionItems).catch(() => { /* noop */ });
+  }, []);
 
   const todaysMeetings = meetings.filter((m) => isToday(new Date(m.start_time)));
   const upcomingMeetings = meetings
@@ -34,7 +46,7 @@ export default function DashboardPage() {
         <p className="text-muted-foreground text-sm mt-1">{format(new Date(), "EEEE, MMMM d, yyyy")}</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Today</CardTitle>
@@ -60,6 +72,15 @@ export default function DashboardPage() {
           <CardContent>
             <p className="text-3xl font-bold">{meetings.length}</p>
             <p className="text-xs text-muted-foreground mt-1">meetings in your workspace</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Open action items</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-3xl font-bold">{actionItems.length}</p>
+            <p className="text-xs text-muted-foreground mt-1">assigned to you</p>
           </CardContent>
         </Card>
       </div>
@@ -101,6 +122,33 @@ export default function DashboardPage() {
             </Link>
           ))}
         </div>
+      )}
+
+      {actionItems.length > 0 && (
+        <>
+          <h2 className="text-lg font-semibold flex items-center gap-2 pt-2">
+            <ListChecks className="h-4 w-4" />
+            My action items
+          </h2>
+          <div className="space-y-2">
+            {actionItems.slice(0, 5).map((ai) => (
+              <Link key={ai.id} to={`/meetings/${ai.meeting_id}`}>
+                <div className="flex items-center justify-between rounded-lg border bg-card p-4 hover:bg-muted/50 transition-colors">
+                  <div className="min-w-0">
+                    <p className="font-medium truncate">{ai.description}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {ai.meeting_title}
+                      {ai.due_date ? ` · due ${ai.due_date}` : ""}
+                    </p>
+                  </div>
+                  <Badge variant={aiStatusColors[ai.status]} className="shrink-0 ml-3">
+                    {ai.status.replace("_", " ")}
+                  </Badge>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );
