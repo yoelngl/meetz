@@ -2,34 +2,133 @@
 
 Enterprise meeting management platform — Phase 1 MVP.
 
-- **Backend**: Go + Fiber + pgx (Supabase Postgres)
-- **Frontend**: React + Vite + TypeScript + Shadcn UI + Tailwind + Zustand + RHF + Zod
-- **Auth**: Custom bcrypt + HS256 JWT issued by the Go backend
+| Layer | Technology |
+|---|---|
+| Backend | Go + Fiber v2 |
+| Database | Supabase Postgres (or any Postgres 14+) |
+| Auth | bcrypt + HS256 JWT issued by the Go API |
+| Frontend | React 18 + Vite + TypeScript + Shadcn UI + Tailwind |
+| State | Zustand (persisted to localStorage) |
+| Forms | React Hook Form + Zod |
+| HTTP | Axios (request/response interceptors) |
 
 ## Repository layout
 
 ```
 meetz/
-├── backend/    # Go Fiber API
-└── frontend/   # Vite React SPA
+├── backend/                 # Go Fiber API
+│   ├── cmd/server/main.go   # entry point
+│   ├── internal/
+│   │   ├── auth/            # bcrypt + HS256 JWT helpers (+ tests)
+│   │   ├── config/          # env loader
+│   │   ├── db/              # pgx pool
+│   │   ├── handlers/        # auth, meetings, participants, agendas
+│   │   ├── middleware/       # RequireAuth (Bearer JWT)
+│   │   ├── models/          # User, Meeting, Participant, AgendaItem
+│   │   └── routes/          # route registration + CORS
+│   └── migrations/
+│       └── 001_init.sql     # full schema (users → action_items)
+└── frontend/                # Vite React SPA
+    └── src/
+        ├── components/
+        │   ├── layout/      # Shell, Sidebar, Navbar, ProtectedRoute
+        │   ├── meeting/     # AgendaEditor, ParticipantInvite
+        │   └── ui/          # shadcn primitives
+        ├── hooks/           # useMeetings (API wrappers)
+        ├── lib/             # axios instance, cn()
+        ├── pages/           # auth/, dashboard/, meetings/
+        ├── store/           # authStore (Zustand + persist)
+        └── types/           # User, Meeting, Participant, AgendaItem …
 ```
 
 ## Quick start
 
-Detailed run instructions are added in step E1 of the plan. Until then:
+### 1. Provision a database
+
+Any Postgres 14+ works. With Docker:
 
 ```bash
-# Backend
-cd backend
-cp .env.example .env   # fill DATABASE_URL and JWT_SECRET
-psql "$DATABASE_URL" -f migrations/001_init.sql
-go run ./cmd/server    # http://localhost:3000
-
-# Frontend
-cd frontend
-cp .env.example .env
-npm install
-npm run dev            # http://localhost:5173
+docker run -d --name meetz-db \
+  -e POSTGRES_PASSWORD=password \
+  -e POSTGRES_DB=meetz \
+  -p 5432:5432 postgres:16
 ```
 
-See `/root/.claude/plans/enterprise-meeting-application-typed-bunny.md` for the full plan.
+Or use Supabase: create a project and copy the connection string from
+**Project Settings → Database → Connection string (URI)**.
+
+### 2. Run the schema migration
+
+```bash
+psql "postgres://postgres:password@localhost:5432/meetz" \
+  -f backend/migrations/001_init.sql
+```
+
+### 3. Start the backend
+
+```bash
+cd backend
+cp .env.example .env          # then edit DATABASE_URL and JWT_SECRET
+go run ./cmd/server
+# → listening on :3000
+```
+
+Smoke test:
+
+```bash
+curl http://localhost:3000/health
+# → {"status":"ok"}
+```
+
+### 4. Start the frontend
+
+```bash
+cd frontend
+cp .env.example .env          # VITE_API_URL=http://localhost:3000
+npm install
+npm run dev
+# → http://localhost:5173
+```
+
+### 5. Manual golden-path walkthrough
+
+1. Open `http://localhost:5173/register` — create an account.
+2. You're redirected to the dashboard.
+3. Click **New meeting**, fill in title / times / invite an email / add agenda rows, submit.
+4. Open the created meeting — you see agenda, participants, and RSVP controls.
+5. Click **Cancel meeting** (organiser only) — status flips to `cancelled`.
+6. Open a new tab in incognito, clear `localStorage` — you're redirected to `/login`.
+
+## API reference (Phase 1)
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| POST | /auth/register | — | Register (returns JWT + user) |
+| POST | /auth/login | — | Login (returns JWT + user) |
+| GET | /health | — | DB ping |
+| GET | /meetings | Bearer | List caller's meetings |
+| POST | /meetings | Bearer | Create meeting |
+| GET | /meetings/:id | Bearer | Get meeting (org or participant) |
+| PATCH | /meetings/:id | Bearer | Update meeting (org only) |
+| POST | /meetings/:id/cancel | Bearer | Cancel meeting (org only) |
+| GET | /meetings/:id/participants | Bearer | List participants |
+| POST | /meetings/:id/participants | Bearer | Invite by email (org only) |
+| PATCH | /meetings/:id/participants/:pid/rsvp | Bearer | Set own RSVP |
+| GET | /meetings/:id/agenda | Bearer | List agenda items |
+| POST | /meetings/:id/agenda | Bearer | Add agenda item (org only) |
+| PATCH | /agenda/:id | Bearer | Edit agenda item (org only) |
+| DELETE | /agenda/:id | Bearer | Delete agenda item (org only) |
+
+## Running tests
+
+```bash
+cd backend && go test ./...
+```
+
+Auth package: password hashing, JWT sign/parse/expiry/wrong-secret.
+
+## Phase 2 / 3 — out of scope for this pass
+
+Real-time collaborative notes (Supabase Realtime), action-item UI,
+room booking UI, calendar view, RBAC, admin panel, analytics, recording
+uploads, refresh tokens, email notifications via Edge Functions.
