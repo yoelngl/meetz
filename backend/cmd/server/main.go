@@ -8,6 +8,7 @@ import (
 
 	"github.com/yoelngl/meetz/backend/internal/config"
 	"github.com/yoelngl/meetz/backend/internal/db"
+	"github.com/yoelngl/meetz/backend/internal/routes"
 )
 
 func main() {
@@ -23,17 +24,8 @@ func main() {
 	}
 	defer pool.Close()
 
-	app := fiber.New(fiber.Config{
-		AppName:               "meetz-api",
-		DisableStartupMessage: false,
-	})
-
-	app.Get("/health", func(c *fiber.Ctx) error {
-		if err := pool.Ping(c.Context()); err != nil {
-			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{"status": "db_down", "error": err.Error()})
-		}
-		return c.JSON(fiber.Map{"status": "ok"})
-	})
+	app := fiber.New(fiber.Config{AppName: "meetz-api"})
+	routes.Register(app, cfg, pool)
 
 	addr := ":" + cfg.Port
 	log.Printf("listening on %s", addr)
