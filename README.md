@@ -118,6 +118,17 @@ npm run dev
 | POST | /meetings/:id/agenda | Bearer | Add agenda item (org only) |
 | PATCH | /agenda/:id | Bearer | Edit agenda item (org only) |
 | DELETE | /agenda/:id | Bearer | Delete agenda item (org only) |
+| GET | /meetings/:id/notes | Bearer | Fetch the meeting's notes doc (auto-created) |
+| WS  | /meetings/:id/notes/ws | `?token=` | Real-time notes channel (broadcast-except-sender) |
+| GET | /meetings/:id/action-items | Bearer | List action items |
+| POST | /meetings/:id/action-items | Bearer | Create action item |
+| PATCH | /action-items/:id | Bearer | Update (org or assignee) |
+| DELETE | /action-items/:id | Bearer | Delete (org only) |
+| GET | /action-items/mine | Bearer | My open/in-progress items (cross-meeting) |
+| GET | /rooms | Bearer | List rooms |
+| POST | /rooms | Bearer (admin) | Create room |
+| PATCH | /rooms/:id | Bearer (admin) | Update room |
+| DELETE | /rooms/:id | Bearer (admin) | Delete room |
 
 ## Running tests
 
@@ -127,8 +138,14 @@ cd backend && go test ./...
 
 Auth package: password hashing, JWT sign/parse/expiry/wrong-secret.
 
-## Phase 2 / 3 — out of scope for this pass
+## Phase 2 — core features (shipped)
 
-Real-time collaborative notes (Supabase Realtime), action-item UI,
-room booking UI, calendar view, RBAC, admin panel, analytics, recording
-uploads, refresh tokens, email notifications via Edge Functions.
+- Real-time collaborative notes via WebSocket hub (`/meetings/:id/notes/ws`)
+- Action item tracking — meeting-scoped CRUD + "My action items" on dashboard
+- Room booking — admin CRUD + room selector on create + 409 conflict detection
+- Calendar view (`/calendar`) powered by react-big-calendar, colour-tinted by status
+
+## Phase 3 — out of scope for this pass
+
+RBAC admin panel, analytics dashboard, meeting recording uploads,
+refresh tokens, email notifications, RLS policies.
