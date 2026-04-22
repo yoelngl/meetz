@@ -8,6 +8,7 @@ import (
 
 	"github.com/yoelngl/meetz/backend/internal/config"
 	"github.com/yoelngl/meetz/backend/internal/db"
+	"github.com/yoelngl/meetz/backend/internal/hub"
 	"github.com/yoelngl/meetz/backend/internal/routes"
 )
 
@@ -25,7 +26,7 @@ func main() {
 	defer pool.Close()
 
 	app := fiber.New(fiber.Config{AppName: "meetz-api"})
-	routes.Register(app, cfg, pool)
+	routes.Register(app, cfg, pool, hub.NewHub())
 
 	addr := ":" + cfg.Port
 	log.Printf("listening on %s", addr)
