@@ -1,10 +1,11 @@
 import { NavLink } from "react-router-dom";
-import { LayoutDashboard, CalendarDays, PlusCircle, DoorOpen } from "lucide-react";
+import { LayoutDashboard, CalendarDays, PlusCircle, DoorOpen, CalendarRange } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const links = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/meetings", label: "Meetings", icon: CalendarDays },
+  { to: "/calendar", label: "Calendar", icon: CalendarRange },
   { to: "/meetings/new", label: "New Meeting", icon: PlusCircle },
   { to: "/rooms", label: "Rooms", icon: DoorOpen },
 ];

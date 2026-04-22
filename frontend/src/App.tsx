@@ -8,6 +8,7 @@ import MeetingListPage from "@/pages/meetings/MeetingListPage";
 import MeetingCreatePage from "@/pages/meetings/MeetingCreatePage";
 import MeetingDetailPage from "@/pages/meetings/MeetingDetailPage";
 import RoomBookingPage from "@/pages/rooms/RoomBookingPage";
+import CalendarPage from "@/pages/calendar/CalendarPage";
 
 export default function App() {
   return (
@@ -25,6 +26,7 @@ export default function App() {
             <Route path="/meetings/new" element={<MeetingCreatePage />} />
             <Route path="/meetings/:id" element={<MeetingDetailPage />} />
             <Route path="/rooms" element={<RoomBookingPage />} />
+            <Route path="/calendar" element={<CalendarPage />} />
           </Route>
         </Route>
 
