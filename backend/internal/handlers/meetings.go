@@ -64,6 +64,11 @@ func (h *MeetingHandler) Create(c *fiber.Ctx) error {
 	}
 
 	uid := middleware.UserID(c)
+	if body.RoomID != nil {
+		if err := checkRoomConflict(c.Context(), h.DB, *body.RoomID, body.StartTime, body.EndTime, ""); err != nil {
+			return err
+		}
+	}
 	var m models.Meeting
 	err := h.DB.QueryRow(c.Context(), `
 		insert into meetings (title, description, organizer_id, room_id, start_time, end_time)
@@ -107,6 +112,35 @@ func (h *MeetingHandler) Patch(c *fiber.Ctx) error {
 	}
 	if err := h.Validate.Struct(body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+	}
+
+	// If the caller is changing the room OR the time window, re-check for
+	// conflicts against the resulting (room, window).
+	if body.RoomID != nil || body.StartTime != nil || body.EndTime != nil {
+		var curRoomID *string
+		var curStart, curEnd time.Time
+		if err := h.DB.QueryRow(c.Context(),
+			`select room_id, start_time, end_time from meetings where id=$1`, id,
+		).Scan(&curRoomID, &curStart, &curEnd); err != nil {
+			return fiber.NewError(fiber.StatusInternalServerError, "db")
+		}
+		resolvedRoom := curRoomID
+		if body.RoomID != nil {
+			resolvedRoom = body.RoomID
+		}
+		resolvedStart := curStart
+		if body.StartTime != nil {
+			resolvedStart = *body.StartTime
+		}
+		resolvedEnd := curEnd
+		if body.EndTime != nil {
+			resolvedEnd = *body.EndTime
+		}
+		if resolvedRoom != nil {
+			if err := checkRoomConflict(c.Context(), h.DB, *resolvedRoom, resolvedStart, resolvedEnd, id); err != nil {
+				return err
+			}
+		}
 	}
 
 	var m models.Meeting
@@ -158,6 +192,29 @@ func fetchMeetingForUser(ctx context.Context, pool *pgxpool.Pool, meetingID, use
 		return models.Meeting{}, fiber.NewError(fiber.StatusInternalServerError, "db query")
 	}
 	return m, nil
+}
+
+// checkRoomConflict returns a 409 fiber error if another scheduled/live
+// meeting overlaps the given time window in the same room. excludeMeetingID
+// may be empty for inserts.
+func checkRoomConflict(ctx context.Context, pool *pgxpool.Pool, roomID string, start, end time.Time, excludeMeetingID string) error {
+	var existing string
+	err := pool.QueryRow(ctx, `
+		select id from meetings
+		where room_id = $1
+		  and status != 'cancelled'
+		  and ($4 = '' or id::text != $4)
+		  and start_time < $3
+		  and end_time > $2
+		limit 1
+	`, roomID, start, end, excludeMeetingID).Scan(&existing)
+	if err == nil {
+		return fiber.NewError(fiber.StatusConflict, "room already booked during this time")
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return fiber.NewError(fiber.StatusInternalServerError, "db conflict check")
+	}
+	return nil
 }
 
 func requireOrganizer(ctx context.Context, pool *pgxpool.Pool, meetingID, userID string) error {
