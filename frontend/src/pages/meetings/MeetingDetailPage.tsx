@@ -13,13 +13,15 @@ import {
   addAgendaItem,
   deleteAgendaItem,
 } from "@/hooks/useMeetings";
+import { listActionItems } from "@/hooks/useActionItems";
 import { useAuthStore } from "@/store/authStore";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import AgendaEditor, { agendaItemsToProps, type DraftAgendaItem } from "@/components/meeting/AgendaEditor";
 import ParticipantInvite from "@/components/meeting/ParticipantInvite";
-import type { Meeting, Participant, AgendaItem } from "@/types";
+import ActionItemList from "@/components/meeting/ActionItemList";
+import type { Meeting, Participant, AgendaItem, ActionItem } from "@/types";
 
 const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   scheduled: "secondary",
@@ -41,6 +43,7 @@ export default function MeetingDetailPage() {
   const [meeting, setMeeting] = useState<Meeting | null>(null);
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [agendaItems, setAgendaItems] = useState<AgendaItem[]>([]);
+  const [actionItems, setActionItems] = useState<ActionItem[]>([]);
   const [pendingEmails, setPendingEmails] = useState<string[]>([]);
   const [draftAgenda, setDraftAgenda] = useState<DraftAgendaItem[]>([]);
   const [error, setError] = useState("");
@@ -49,14 +52,25 @@ export default function MeetingDetailPage() {
   const load = useCallback(async () => {
     if (!id) return;
     try {
-      const [m, p, a] = await Promise.all([getMeeting(id), getParticipants(id), getAgenda(id)]);
+      const [m, p, a, ai] = await Promise.all([
+        getMeeting(id),
+        getParticipants(id),
+        getAgenda(id),
+        listActionItems(id),
+      ]);
       setMeeting(m);
       setParticipants(p);
       setAgendaItems(a);
+      setActionItems(ai);
       setDraftAgenda(agendaItemsToProps(a));
     } catch {
       setError("Failed to load meeting.");
     }
+  }, [id]);
+
+  const reloadActionItems = useCallback(async () => {
+    if (!id) return;
+    try { setActionItems(await listActionItems(id)); } catch { /* noop */ }
   }, [id]);
 
   useEffect(() => { load(); }, [load]);
@@ -209,6 +223,24 @@ export default function MeetingDetailPage() {
               {saving ? "Saving…" : "Save agenda"}
             </Button>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Action items */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Action items</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ActionItemList
+            meetingId={id ?? ""}
+            items={actionItems}
+            participants={participants}
+            canEdit={!isCancelled && (isOrganizer || !!myParticipantRow)}
+            isOrganizer={isOrganizer}
+            currentUserId={user?.id ?? ""}
+            onChange={reloadActionItems}
+          />
         </CardContent>
       </Card>
     </div>
