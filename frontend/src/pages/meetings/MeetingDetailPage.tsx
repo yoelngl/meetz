@@ -21,6 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import AgendaEditor, { agendaItemsToProps, type DraftAgendaItem } from "@/components/meeting/AgendaEditor";
 import ParticipantInvite from "@/components/meeting/ParticipantInvite";
 import ActionItemList from "@/components/meeting/ActionItemList";
+import NoteEditor from "@/components/meeting/NoteEditor";
 import type { Meeting, Participant, AgendaItem, ActionItem } from "@/types";
 
 const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -204,6 +205,16 @@ export default function MeetingDetailPage() {
               )}
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Notes */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Notes</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <NoteEditor meetingId={id ?? ""} readOnly={isCancelled} />
         </CardContent>
       </Card>
 
