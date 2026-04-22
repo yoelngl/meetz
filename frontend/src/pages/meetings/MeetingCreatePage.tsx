@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 
 import { createMeeting, inviteParticipant, addAgendaItem } from "@/hooks/useMeetings";
+import { useRooms } from "@/hooks/useRooms";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +18,7 @@ import ParticipantInvite from "@/components/meeting/ParticipantInvite";
 const schema = z.object({
   title: z.string().min(1, "Title is required").max(300),
   description: z.string().optional(),
+  room_id: z.string().optional(),
   start_time: z.string().min(1, "Start time is required"),
   end_time: z.string().min(1, "End time is required"),
 }).refine((d) => d.end_time > d.start_time, {
@@ -32,6 +34,7 @@ function toISO(localDatetime: string) {
 
 export default function MeetingCreatePage() {
   const navigate = useNavigate();
+  const { rooms } = useRooms();
   const [emails, setEmails] = useState<string[]>([]);
   const [agendaItems, setAgendaItems] = useState<DraftAgendaItem[]>([]);
   const [serverError, setServerError] = useState("");
@@ -50,6 +53,7 @@ export default function MeetingCreatePage() {
       const meeting = await createMeeting({
         title: data.title,
         description: data.description || undefined,
+        room_id: data.room_id || undefined,
         start_time: toISO(data.start_time),
         end_time: toISO(data.end_time),
       });
@@ -62,8 +66,9 @@ export default function MeetingCreatePage() {
       );
 
       navigate(`/meetings/${meeting.id}`);
-    } catch {
-      setServerError("Failed to create meeting. Please try again.");
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      setServerError(msg ?? "Failed to create meeting. Please try again.");
     }
   }
 
@@ -99,6 +104,25 @@ export default function MeetingCreatePage() {
                 <Input id="end_time" type="datetime-local" {...register("end_time")} />
                 {errors.end_time && <p className="text-xs text-destructive">{errors.end_time.message}</p>}
               </div>
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="room_id">Room (optional)</Label>
+              <select
+                id="room_id"
+                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                {...register("room_id")}
+              >
+                <option value="">— No room —</option>
+                {rooms.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                    {r.location ? ` · ${r.location}` : ""}
+                    {r.capacity ? ` · ${r.capacity} seats` : ""}
+                    {r.is_virtual ? " · virtual" : ""}
+                  </option>
+                ))}
+              </select>
             </div>
           </CardContent>
         </Card>
