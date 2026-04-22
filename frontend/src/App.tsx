@@ -1,13 +1,38 @@
-import { Button } from "@/components/ui/button";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import Shell from "@/components/layout/Shell";
+import ProtectedRoute from "@/components/layout/ProtectedRoute";
+import LoginPage from "@/pages/auth/LoginPage";
+import RegisterPage from "@/pages/auth/RegisterPage";
+import DashboardPage from "@/pages/dashboard/DashboardPage";
+import MeetingListPage from "@/pages/meetings/MeetingListPage";
+import MeetingCreatePage from "@/pages/meetings/MeetingCreatePage";
+import MeetingDetailPage from "@/pages/meetings/MeetingDetailPage";
+
+function RoomsPlaceholder() {
+  return <p className="text-muted-foreground">Room booking — coming in Phase 2.</p>;
+}
 
 export default function App() {
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="text-center space-y-4">
-        <h1 className="text-3xl font-bold">meetz</h1>
-        <p className="text-muted-foreground">Frontend scaffold is live.</p>
-        <Button>Let&apos;s go</Button>
-      </div>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        {/* public */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+
+        {/* protected */}
+        <Route element={<ProtectedRoute />}>
+          <Route element={<Shell />}>
+            <Route path="/" element={<DashboardPage />} />
+            <Route path="/meetings" element={<MeetingListPage />} />
+            <Route path="/meetings/new" element={<MeetingCreatePage />} />
+            <Route path="/meetings/:id" element={<MeetingDetailPage />} />
+            <Route path="/rooms" element={<RoomsPlaceholder />} />
+          </Route>
+        </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
