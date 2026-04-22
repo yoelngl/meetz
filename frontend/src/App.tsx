@@ -7,10 +7,7 @@ import DashboardPage from "@/pages/dashboard/DashboardPage";
 import MeetingListPage from "@/pages/meetings/MeetingListPage";
 import MeetingCreatePage from "@/pages/meetings/MeetingCreatePage";
 import MeetingDetailPage from "@/pages/meetings/MeetingDetailPage";
-
-function RoomsPlaceholder() {
-  return <p className="text-muted-foreground">Room booking — coming in Phase 2.</p>;
-}
+import RoomBookingPage from "@/pages/rooms/RoomBookingPage";
 
 export default function App() {
   return (
@@ -27,7 +24,7 @@ export default function App() {
             <Route path="/meetings" element={<MeetingListPage />} />
             <Route path="/meetings/new" element={<MeetingCreatePage />} />
             <Route path="/meetings/:id" element={<MeetingDetailPage />} />
-            <Route path="/rooms" element={<RoomsPlaceholder />} />
+            <Route path="/rooms" element={<RoomBookingPage />} />
           </Route>
         </Route>
 
